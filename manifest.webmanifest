@@ -1,0 +1,12 @@
+{
+  "name": "CreatorHub — пространство авторов",
+  "short_name": "CreatorHub",
+  "description": "Социальная платформа для авторов и сообществ.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f8ff",
+  "theme_color": "#f5f9ff",
+  "icons": []
+}
