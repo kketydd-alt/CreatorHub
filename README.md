@@ -60,3 +60,7 @@ The Supabase security check currently reports that **Leaked Password Protection 
 - Do not trust frontend-only role checks for authorization; enforce permissions with RLS or server-side logic.
 - Do not change production database schema or access policies without a clear reason and a verified plan.
 - Distinguish automated source validation from real browser and end-to-end testing.
+
+## Database migrations
+
+SQL changes are tracked in `supabase/migrations/`. The conversation-membership RLS hardening migration (`20261213111500_fix_conversation_membership_rls.sql`) has already been applied to the connected CreatorHub Supabase project. Review each migration before applying it to another project; GitHub Pages does not execute SQL migrations automatically.
