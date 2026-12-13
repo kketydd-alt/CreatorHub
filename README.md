@@ -1,39 +1,62 @@
 # CreatorHub
 
-CreatorHub — адаптивная социальная платформа для авторов и сообществ. GitHub используется для исходного кода; Supabase планируется для авторизации, базы данных и хранения медиа.
+CreatorHub is a mobile-first social platform for creators, posts, media, stories, communities, and private conversations.
 
-## Текущий статус
+**Live site:** https://kketydd-alt.github.io/CreatorHub/  
+**Repository:** https://github.com/kketydd-alt/CreatorHub
 
-В репозитории создан первый интерфейсный каркас:
-- премиальная бело-голубая визуальная система;
-- адаптация под мобильные устройства и большие экраны;
-- навигация по основным разделам;
-- вкладки ленты «Подписки» и «Для вас»;
-- макеты историй, публикаций, профиля, поиска, сообществ, сообщений и уведомлений;
-- окно создания публикации как интерфейсный прототип;
-- PWA-манифест и базовое кэширование статических файлов.
+## Current implementation
 
-**Важно:** текущая версия — frontend-прототип. Реальная регистрация, Supabase, публикация данных, загрузка файлов, чаты, уведомления, эфиры и платежи ещё не подключены. Демонстрационные элементы не являются работающими серверными функциями.
+The site is a single-page frontend hosted on GitHub Pages. It connects directly to the CreatorHub Supabase project for authentication, database operations, and media storage.
 
-## Технологический план
+Implemented frontend flows include:
+- Sign-up, sign-in, password recovery, and sign-out through Supabase Auth.
+- Public feed, creator profiles, follows, likes, comments, and post reports.
+- Image and video attachments on posts.
+- Image stories with a 24-hour expiry.
+- Public communities and membership actions.
+- Private one-to-one conversations and realtime message updates.
+- Notifications and read-state updates.
+- Per-user theme and language preferences.
+- Responsive navigation, mobile layouts, PWA manifest, and service worker.
 
-- GitHub — исходный код и история изменений.
-- Supabase — Auth, PostgreSQL, Storage, Realtime и Row Level Security.
-- Платёжный провайдер — подключается отдельно после выбора доступного сервиса и проверки требований.
-- Видеотрансляции и push-уведомления — требуют отдельных сервисов и конфигурации.
+The frontend is not evidence that every production workflow has been end-to-end tested. Actual access depends on the deployed Supabase schema, RLS policies, Storage policies, Auth configuration, and provider availability.
 
-## Запуск
+## Architecture
 
-Можно открыть `index.html` для просмотра интерфейса. Для установки PWA и работы service worker нужен HTTPS-хостинг. GitHub Pages включается в Settings → Pages → Deploy from a branch → main → /(root).
+- **Hosting:** GitHub Pages.
+- **Frontend:** single-file HTML/CSS/JavaScript (index.html).
+- **Backend:** Supabase Auth, Postgres, Storage, and Realtime.
+- **PWA:** manifest.webmanifest, sw.js, and brand.svg.
+- **Automated checks:** GitHub Actions validates inline JavaScript syntax, service worker syntax, manifest JSON, required page elements, unique IDs, and absence of service-role credentials in frontend code.
 
-## Безопасность
+## Supabase configuration
 
-Не добавляйте в публичный репозиторий Supabase service-role key, пароли, приватные ключи или секреты платёжных систем. В браузере допустим только публичный anon/publishable key при правильно настроенных RLS-политиках. Все административные права должны проверяться сервером, а не только скрытием кнопок в интерфейсе.
+The browser uses a Supabase **publishable** key. This key is designed to be public; it is not an administrative secret. Never place a Supabase secret key, legacy service-role key, database password, or other privileged credential in index.html.
 
-## Принципы проекта
+The current database has Row Level Security enabled on the public application tables. Policies scope profile changes, posts, comments, follows, likes, community membership, messages, notifications, reports, and settings to the relevant account or conversation membership.
 
-- Не использовать ИИ-функции.
-- Сохранять согласованные функции при развитии проекта.
-- Проверять интерфейс на телефонах, планшетах и компьютерах.
-- Не заявлять о готовности функций до подключения и тестирования их серверной части.
-- Стремиться к надёжной доступности; фактический uptime зависит от хостинга и внешних провайдеров.
+The Storage buckets used by the frontend are:
+- avatars: public image delivery; uploads are limited by Storage policy to the owner's folder.
+- post-media: public media delivery; uploads are limited by Storage policy to the owner's folder. Supported types are JPEG, PNG, WebP, MP4, and WebM.
+
+Because these buckets are public, uploaded files may be viewed by anyone who has their public URL. Do not upload private or sensitive material.
+
+### Security follow-up
+
+The Supabase security check currently reports that **Leaked Password Protection is disabled**. Enable it in the Supabase Auth security/password settings to block known-compromised passwords. The check also reports that public.admin_logs has RLS enabled but no policies; this currently keeps that table inaccessible through ordinary client queries. Do not add a broad public policy just to silence the warning.
+
+## Local changes and deployment
+
+1. Edit index.html in the repository.
+2. Commit changes to the main branch.
+3. Wait for the **CreatorHub quality checks** GitHub Actions workflow to pass.
+4. GitHub Pages publishes the updated site from the repository's configured Pages source.
+
+## Project principles
+
+- Preserve existing pages and working Supabase flows when changing the UI.
+- Keep the visual identity white and light blue, with careful spacing and mobile-first behavior.
+- Do not trust frontend-only role checks for authorization; enforce permissions with RLS or server-side logic.
+- Do not change production database schema or access policies without a clear reason and a verified plan.
+- Distinguish automated source validation from real browser and end-to-end testing.
