@@ -29,9 +29,13 @@ jobs:
           for (const id of ['page-feed','page-video','page-communities','page-messages','page-profile','page-settings','postMediaInput','storiesList','messageThread']) {
             if (!html.includes('id="' + id + '"')) throw new Error('Missing required element: ' + id);
           }
-          const styles = [...html.matchAll(/<style(?:\\s[^>]*)?>([\\s\\S]*?)<\\/style>/gi)].map(m => m[1]);
-          if (styles.some(css => /\\\\n\\./.test(css))) throw new Error('Escaped newline found before a CSS class selector');
-          if (!/id="feed-following"[^>]*>[\\s\\S]*?<\\/div>\\s*<div id="feed-foryou"/.test(html)) throw new Error('Following and For You feeds must be separate sibling containers');
+          const styleStart = html.indexOf('<style>');
+          const styleEnd = html.indexOf('</style>', styleStart);
+          const css = styleStart >= 0 && styleEnd > styleStart ? html.slice(styleStart, styleEnd) : '';
+          if (css.includes(String.fromCharCode(92) + 'n.')) throw new Error('Escaped newline found before a CSS class selector');
+          const followingStart = html.indexOf('<div id="feed-following">');
+          const forYouStart = html.indexOf('<div id="feed-foryou"');
+          if (followingStart < 0 || forYouStart < 0 || !html.slice(followingStart, forYouStart).trimEnd().endsWith('</div>')) throw new Error('Following and For You feeds must be separate sibling containers');
           if (!html.includes("getElementById(tab==='following'?'feed-following':'feed-foryou')")) throw new Error('Feed renderer must target the active feed container');
           if (/service[_-]?role/i.test(html)) throw new Error('A service role credential must never appear in frontend code');
           console.log('PASS: ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, service worker and PWA manifest valid.');
