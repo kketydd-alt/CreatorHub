@@ -1,0 +1,32 @@
+name: CreatorHub quality checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate HTML structure and inline JavaScript syntax
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const scripts = [...html.matchAll(/<script(?:\\s[^>]*)?>([\\s\\S]*?)<\\/script>/gi)].map(m => m[1]).filter(s => s.trim());
+          if (!scripts.length) throw new Error('No inline JavaScript found');
+          scripts.forEach((source, index) => new vm.Script(source, { filename: 'inline-script-' + index + '.js' }));
+          const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(m => m[1]);
+          const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+          if (duplicates.length) throw new Error('Duplicate HTML IDs: ' + [...new Set(duplicates)].join(', '));
+          for (const id of ['page-feed','page-video','page-communities','page-messages','page-profile','page-settings','postMediaInput','storiesList','messageThread']) {
+            if (!html.includes('id="' + id + '"')) throw new Error('Missing required element: ' + id);
+          }
+          if (/service[_-]?role/i.test(html)) throw new Error('A service role credential must never appear in frontend code');
+          console.log('PASS: ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, core sections present.');
+          NODE
