@@ -372,7 +372,34 @@ async function reportCreatorHubPost(id){const u=await chRequireUser();if(!u)retu
 async function shareCreatorHubPost(id){const url=location.origin+location.pathname+'#post-'+id;try{if(navigator.share)await navigator.share({title:'Публикация CreatorHub',url});else{await navigator.clipboard.writeText(url);notify('Ссылка скопирована')}}catch(e){if(e.name!=='AbortError')notify('Не удалось поделиться')}}
 async function loadCreatorHubNotifications(){const host=document.getElementById('notifications-list');if(!host)return;const u=await chRequireUser();if(!u){host.innerHTML='<div class="empty">Войди, чтобы видеть уведомления.</div>';return}const {data,error}=await window.chClient.from('notifications').select('id,type,is_read,created_at,profiles!notifications_actor_id_fkey(display_name,username)').eq('recipient_id',u.id).order('created_at',{ascending:false}).limit(50);if(error){host.innerHTML='<div class="empty">Ошибка: '+chEscape(error.message)+'</div>';return}if(!data?.length){host.innerHTML='<div class="empty">Пока нет уведомлений.</div>';return}const labels={like:'поставил(а) лайк вашей публикации',comment:'прокомментировал(а) вашу публикацию',reply:'ответил(а) на ваш комментарий',follow:'подписался(ась) на вас',system:'системное уведомление'};host.innerHTML=data.map(n=>'<div class="notification '+(n.is_read?'':'unread')+'"><b>'+chEscape(chProfileName(n.profiles))+'</b> '+(labels[n.type]||'взаимодействовал(а) с вами')+'<div class="postmeta">'+chEscape(chDate(n.created_at))+'</div></div>').join('');}
 async function markNotificationsRead(){const u=await chRequireUser();if(!u)return;const {error}=await window.chClient.from('notifications').update({is_read:true}).eq('recipient_id',u.id).eq('is_read',false);if(error){notify(error.message);return}notify('Уведомления отмечены прочитанными');await loadCreatorHubNotifications()}
-let chSearchTimer;async function searchCreatorHub(){clearTimeout(chSearchTimer);chSearchTimer=setTimeout(async()=>{const q=document.getElementById('searchQuery')?.value.trim(),host=document.getElementById('search-results');if(!host)return;if(!q||q.length<2){host.innerHTML='<div class="empty">Введи хотя бы 2 символа.</div>';return}const [posts,profiles]=await Promise.all([window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').ilike('body','%'+q.replace(/[%_]/g,'')+'%').order('created_at',{ascending:false}).limit(20),window.chClient.from('profiles').select('user_id,display_name,username').ilike('display_name','%'+q+'%').limit(10)]);const people=(profiles.data||[]).map(p=>'<div class="notification"><b>'+chEscape(p.display_name)+'</b> '+chEscape(p.username?'@'+p.username:'')+' <button class="follow" onclick="toggleCreatorHubFollow(\''+p.user_id+'\')">Подписаться</button></div>').join('');host.innerHTML=people;if(posts.data?.length){const wrap=document.createElement('div');wrap.innerHTML='<div class="sectionhead">Публикации</div>';host.appendChild(wrap);const postHost=document.createElement('div');host.appendChild(postHost);await renderSocialPosts(posts.data,postHost)}if(!people&&!posts.data?.length)host.innerHTML='<div class="empty">Ничего не найдено.</div>'},250)}
+let chSearchTimer;
+async function searchCreatorHub(){
+ clearTimeout(chSearchTimer);
+ chSearchTimer=setTimeout(async()=>{
+  const input=document.getElementById('searchQuery'),q=input?.value.trim(),host=document.getElementById('search-results');
+  if(!host)return;
+  if(!q||q.length<2){host.innerHTML='<div class="empty">Введи хотя бы 2 символа.</div>';return}
+  const term=q.replace(/[%,_()\\]/g,'').slice(0,80);
+  if(term.length<2){host.innerHTML='<div class="empty">Уточни запрос: минимум 2 обычных символа.</div>';return}
+  const [bodyRows,titleRows,nameRows,usernameRows]=await Promise.all([
+   window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').ilike('body','%'+term+'%').order('created_at',{ascending:false}).limit(20),
+   window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').ilike('title','%'+term+'%').order('created_at',{ascending:false}).limit(20),
+   window.chClient.from('profiles').select('user_id,display_name,username').ilike('display_name','%'+term+'%').limit(10),
+   window.chClient.from('profiles').select('user_id,display_name,username').ilike('username','%'+term+'%').limit(10)
+  ]);
+  const failed=[bodyRows,titleRows,nameRows,usernameRows].find(x=>x.error);
+  if(failed){host.innerHTML='<div class="empty">Не удалось выполнить поиск: '+chEscape(failed.error.message)+'</div>';return}
+  const peopleMap=new Map();
+  for(const person of [...(nameRows.data||[]),...(usernameRows.data||[])])peopleMap.set(person.user_id,person);
+  const people=[...peopleMap.values()].map(p=>'<div class="notification"><b>'+chEscape(p.display_name||'Автор')+'</b> '+chEscape(p.username?'@'+p.username:'')+' <button class="follow" onclick="toggleCreatorHubFollow(\\''+p.user_id+'\\')">Подписаться</button></div>').join('');
+  const postMap=new Map();
+  for(const post of [...(bodyRows.data||[]),...(titleRows.data||[])])postMap.set(post.id,post);
+  const foundPosts=[...postMap.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20);
+  host.innerHTML=people;
+  if(foundPosts.length){const wrap=document.createElement('div');wrap.innerHTML='<div class="sectionhead">Публикации</div>';host.appendChild(wrap);const postHost=document.createElement('div');host.appendChild(postHost);await renderSocialPosts(foundPosts,postHost)}
+  if(!people&&!foundPosts.length)host.innerHTML='<div class="empty">Ничего не найдено.</div>';
+ },250)
+}
 
 function openStoryComposer(){if(!window.chUser){openAuth();notify('Войди, чтобы добавить историю');return}document.getElementById('storyModal').classList.add('open')}
 function closeStoryComposer(){document.getElementById('storyModal').classList.remove('open')}
