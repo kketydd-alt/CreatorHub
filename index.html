@@ -275,7 +275,8 @@ body.ch-dark .primary{background:linear-gradient(135deg,#1f65b0,#246ebe)!importa
 <div class="stories"><div class="sectionhead"><span data-i18n="stories">Истории</span><span class="muted" data-i18n="stories_time" style="font-size:12px">На 24 часа</span></div><div class="storyrow"><button class="story add" onclick="openStoryComposer()"><div class="storyring"><span>＋</span></div>Создать</button><div id="storiesList" class="storyrow" aria-live="polite"></div></div></div>
 <div class="feedtabs" role="tablist"><button class="tab active" data-tab="following" role="tab">Подписки</button><button class="tab" data-tab="for-you" role="tab">Для вас</button></div>
 <div class="composer"><span class="avatar">CH</span><button class="composerinput" onclick="openComposer()">Что нового хотите рассказать?</button><button class="primary" aria-label="Создать публикацию" title="Создать публикацию" onclick="openComposer()">＋</button></div>
-<div id="feed-following"><div class="empty feed-loading"><span class="loader-dot"></span>Загружаем публикации…</div><div id="feed-foryou" hidden><div class="empty"><div style="font-size:30px;margin-bottom:8px">✦</div><strong>Лента «Для вас»</strong><p>Здесь будут публикации, подобранные по выбранным интересам и правилам платформы — без ИИ.</p></div></div>
+<div id="feed-following"><div class="empty feed-loading"><span class="loader-dot"></span>Загружаем публикации…</div></div>
+<div id="feed-foryou" hidden><div class="empty">Загружаем новые публикации…</div></div>
 </section>
 <section class="pageview" id="page-video"><div class="welcome"><div><div class="eyebrow" data-i18n="discover">Смотри и открывай</div><h1 data-i18n="nav_video">Видео</h1><div class="muted" data-i18n="video_subtitle">Ролики авторов CreatorHub.</div></div><button class="primary" onclick="openComposer()">＋ Добавить видео</button></div><div id="video-feed"><div class="empty">Загружаем видео…</div></div></section>
 <section class="pageview" id="page-communities"><div class="welcome"><div><div class="eyebrow" data-i18n="community_eyebrow">Вместе интереснее</div><h1 data-i18n="nav_communities">Сообщества</h1><div class="muted" data-i18n="community_subtitle">Находи людей с общими интересами.</div></div><button class="primary" data-i18n="new_group" onclick="openCommunityComposer()">＋ Создать группу</button></div><div id="communitiesList"><div class="empty">Загружаем сообщества…</div></div></section>
@@ -393,12 +394,19 @@ async function renderSocialPosts(posts,host){
  }).join('');
 }
 window.loadCreatorHubFeed=async function(){
- const host=document.getElementById('feed-following');if(!host)return;host.innerHTML='<div class="empty">Загружаем публикации…</div>';
- let query=window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').order('created_at',{ascending:false}).limit(50);
  const tab=document.querySelector('[data-tab].active')?.dataset.tab||'following';
- if(tab==='following'&&window.chUser){const {data:f}=await window.chClient.from('follows').select('following_id').eq('follower_id',window.chUser.id);query=query.in('author_id',[window.chUser.id,...(f||[]).map(x=>x.following_id)])}
- const {data,error}=await query;if(error){host.innerHTML='<div class="empty">Ошибка загрузки: '+chEscape(error.message)+'</div>';return}await renderSocialPosts(data||[],host);
- const fy=document.getElementById('feed-foryou');if(fy&&!fy.hidden){const {data:all}=await window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').order('created_at',{ascending:false}).limit(50);await renderSocialPosts(all||[],fy)}
+ const host=document.getElementById(tab==='following'?'feed-following':'feed-foryou');
+ if(!host)return;
+ host.innerHTML='<div class="empty">Загружаем публикации…</div>';
+ let query=window.chClient.from('posts').select('id,body,title,created_at,author_id,profiles!posts_author_id_fkey(display_name,username,avatar_url)').eq('visibility','public').order('created_at',{ascending:false}).limit(50);
+ if(tab==='following'&&window.chUser){
+  const {data:f,error:followError}=await window.chClient.from('follows').select('following_id').eq('follower_id',window.chUser.id);
+  if(followError){host.innerHTML='<div class="empty">Не удалось загрузить подписки: '+chEscape(followError.message)+'</div>';return}
+  query=query.in('author_id',[window.chUser.id,...(f||[]).map(x=>x.following_id)]);
+ }
+ const {data,error}=await query;
+ if(error){host.innerHTML='<div class="empty">Ошибка загрузки: '+chEscape(error.message)+'</div>';return}
+ await renderSocialPosts(data||[],host);
 };
 async function loadCreatorHubProfile(){
  const host=document.getElementById('profile-posts');if(!host)return;const user=await chRequireUser();if(!user){host.innerHTML='<div class="empty">Войди в аккаунт, чтобы увидеть публикации.</div>';return}
