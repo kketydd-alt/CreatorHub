@@ -38,6 +38,7 @@ jobs:
           if (followingStart < 0 || forYouStart < 0 || !html.slice(followingStart, forYouStart).trimEnd().endsWith('</div>')) throw new Error('Following and For You feeds must be separate sibling containers');
           if (!html.includes("getElementById(tab==='following'?'feed-following':'feed-foryou')")) throw new Error('Feed renderer must target the active feed container');
           if (!html.includes('aria-selected="true"') || !html.includes('aria-selected="false"') || !html.includes("x.setAttribute('aria-selected',String(active))")) throw new Error('Feed tabs must expose and update their selected state');
+          if (!html.includes('role="tabpanel" aria-labelledby="tab-following"') || !html.includes('role="tabpanel" aria-labelledby="tab-for-you"')) throw new Error('Feed tabs must be associated with semantic tab panels');
           if (html.includes("p.title?'<h3>'") || html.includes("<h3>'+chEscape(g.name)")) throw new Error('Feed and community card titles must preserve heading hierarchy');
           if (/service[_-]?role/i.test(html)) throw new Error('A service role credential must never appear in frontend code');
           console.log('PASS: ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, service worker and PWA manifest valid.');
