@@ -44,7 +44,7 @@ Because these buckets are public, uploaded files may be viewed by anyone who has
 
 ### Security follow-up
 
-The Supabase security check currently reports that **Leaked Password Protection is disabled**. Enable it in the Supabase Auth security/password settings to block known-compromised passwords. The check also reports that public.admin_logs has RLS enabled but no policies; this currently keeps that table inaccessible through ordinary client queries. Do not add a broad public policy just to silence the warning.
+The Supabase security check currently reports that **Leaked Password Protection is disabled**. Supabase documents this feature as available on Pro and above. If the project plan supports it, enable it in the [Auth password settings](https://supabase.com/dashboard/project/oxwdlpokizgktjxrivlg/auth/providers?provider=Email) to block known-compromised passwords. See the [official password security guide](https://supabase.com/docs/guides/auth/password-security). The check also reports that public.admin_logs has RLS enabled but no policies; this currently keeps that table inaccessible through ordinary client queries. Do not add a broad public policy just to silence the warning.
 
 ## Local changes and deployment
 
