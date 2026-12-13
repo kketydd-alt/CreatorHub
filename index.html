@@ -391,11 +391,12 @@ async function searchCreatorHub(){
   if(failed){host.innerHTML='<div class="empty">Не удалось выполнить поиск: '+chEscape(failed.error.message)+'</div>';return}
   const peopleMap=new Map();
   for(const person of [...(nameRows.data||[]),...(usernameRows.data||[])])peopleMap.set(person.user_id,person);
-  const people=[...peopleMap.values()].map(p=>'<div class="notification"><b>'+chEscape(p.display_name||'Автор')+'</b> '+chEscape(p.username?'@'+p.username:'')+' <button class="follow" onclick="toggleCreatorHubFollow(\\''+p.user_id+'\\')">Подписаться</button></div>').join('');
+  const people=[...peopleMap.values()].map(p=>'<div class="notification"><b>'+chEscape(p.display_name||'Автор')+'</b> '+chEscape(p.username?'@'+p.username:'')+' <button class="follow" data-follow-id="'+chEscape(p.user_id)+'">Подписаться</button></div>').join('');
   const postMap=new Map();
   for(const post of [...(bodyRows.data||[]),...(titleRows.data||[])])postMap.set(post.id,post);
   const foundPosts=[...postMap.values()].sort((a,b)=>new Date(b.created_at)-new Date(a.created_at)).slice(0,20);
   host.innerHTML=people;
+  host.querySelectorAll('[data-follow-id]').forEach(btn=>btn.addEventListener('click',()=>toggleCreatorHubFollow(btn.dataset.followId)));
   if(foundPosts.length){const wrap=document.createElement('div');wrap.innerHTML='<div class="sectionhead">Публикации</div>';host.appendChild(wrap);const postHost=document.createElement('div');host.appendChild(postHost);await renderSocialPosts(foundPosts,postHost)}
   if(!people&&!foundPosts.length)host.innerHTML='<div class="empty">Ничего не найдено.</div>';
  },250)
