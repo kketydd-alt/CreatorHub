@@ -161,6 +161,63 @@ body.ch-dark .close{background:#24384f;color:#d8e7f5}
 }
 </style>
 
+<style id="creatorhub-accessibility-mobile-v2">
+:root{--muted:#65768d}
+html{scroll-padding-top:92px}
+body{min-width:320px;overflow-x:hidden}
+img,video,iframe,svg{max-width:100%}
+img,video{height:auto}
+button,a,input,textarea,select{-webkit-tap-highlight-color:transparent}
+button{touch-action:manipulation}
+button:disabled{cursor:not-allowed;opacity:.58;transform:none!important;box-shadow:none!important}
+input,textarea,select{max-width:100%;color:var(--text)}
+textarea{min-height:104px}
+::placeholder{color:#718198;opacity:1}
+.modalback{overflow-y:auto;overscroll-behavior:contain;align-items:flex-start;padding:max(18px,env(safe-area-inset-top)) 16px max(18px,env(safe-area-inset-bottom))}
+.modal{margin:auto;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain}
+.legal-modal{max-height:calc(100dvh - 36px)}
+.close{flex:0 0 40px;width:40px;height:40px}
+.post,.panel,.composer,.stories,.navbox,.community-card,.message-panel{min-width:0}
+.posttext,.notification,.legal-body,.community-card p{overflow-wrap:anywhere}
+.mobile-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.mobile-nav button{min-height:46px}
+.toast{max-width:calc(100vw - 28px);text-align:center;overflow-wrap:anywhere}
+.field:focus-visible,.composerinput:focus-visible{outline:3px solid rgba(39,132,232,.24);outline-offset:1px}
+@media(max-width:700px){
+ html{scroll-padding-top:72px}
+ .modalback{padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+ .modal{max-height:calc(100dvh - 20px);padding:18px;border-radius:19px}
+ .welcome{gap:10px;align-items:center}
+ .welcome h1{overflow-wrap:anywhere}
+ .feedtabs{max-width:100%;overflow-x:auto;scrollbar-width:none}
+ .feedtabs::-webkit-scrollbar{display:none}
+ .feedtabs .tab{flex:0 0 auto}
+ .postactions{column-gap:13px;row-gap:9px}
+ .mobile-nav{gap:2px}
+ .mobile-nav button{flex:1;min-width:0}
+}
+@media(max-width:360px){
+ .layout{padding-left:10px;padding-right:10px}
+ .brand{font-size:17px}
+ .brandmark{width:38px;height:38px}
+ .top-actions{gap:6px}
+ .welcome .primary{max-width:46%;white-space:normal}
+ .postactions .action{font-size:12px}
+}
+@media(prefers-contrast:more){
+ :root{--muted:#4d6078;--line:#c8d8eb}
+ .navitem,.action,.site-footer,.site-footer button{color:#52647b}
+ .primary{box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+body.ch-dark{--muted:#a9bbcf}
+body.ch-dark ::placeholder{color:#a9bbcf}
+body.ch-dark .legal-body{color:#c1d1e2}
+body.ch-dark .legal-body h3{color:var(--text)}
+body.ch-dark .toolchip{background:#1c2d42;color:#c1d1e2;border-color:var(--line)}
+</style>
 </head>
 <body>
 <div class="app">
