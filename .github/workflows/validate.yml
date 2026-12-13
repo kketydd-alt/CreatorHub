@@ -32,3 +32,27 @@ jobs:
           if (/service[_-]?role/i.test(html)) throw new Error('A service role credential must never appear in frontend code');
           console.log('PASS: ' + scripts.length + ' inline script(s), ' + ids.length + ' unique IDs, service worker and PWA manifest valid.');
           NODE
+      - name: Validate Supabase migration safeguards
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = 'supabase/migrations/20261213111500_fix_conversation_membership_rls.sql';
+          const sql = fs.readFileSync(path, 'utf8');
+          const required = [
+            'CREATE OR REPLACE FUNCTION private.creatorhub_is_conversation_creator',
+            'SECURITY DEFINER',
+            'SET search_path TO',
+            'REVOKE ALL ON FUNCTION private.creatorhub_is_conversation_creator(uuid) FROM PUBLIC',
+            'GRANT EXECUTE ON FUNCTION private.creatorhub_is_conversation_creator(uuid) TO authenticated',
+            'DROP POLICY IF EXISTS "users add self or creator invites members"',
+            'CREATE POLICY "conversation creators add members"',
+            'WITH CHECK (private.creatorhub_is_conversation_creator(conversation_id))'
+          ];
+          for (const item of required) {
+            if (!sql.includes(item)) throw new Error('Migration safeguard missing: ' + item);
+          }
+          if (/\b(DROP\s+TABLE|TRUNCATE|DELETE\s+FROM)\b/i.test(sql)) {
+            throw new Error('Unexpected destructive statement in conversation membership migration');
+          }
+          console.log('PASS: conversation membership migration contains the expected access controls and no destructive table operation.');
+          NODE
