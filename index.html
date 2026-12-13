@@ -329,7 +329,36 @@ document.getElementById('postMediaInput').addEventListener('change',e=>{const al
 async function publishDraft(){const field=document.getElementById('postText'),t=field.value.trim(),files=[...creatorHubSelectedMedia];if(!t&&!files.length){notify('Добавьте текст или медиа');field.focus();return}if(t.length>5000){notify('Текст публикации не должен превышать 5000 символов');field.focus();return}if(files.length>4||files.some(f=>f.size>50*1024*1024||!['image/jpeg','image/png','image/webp','video/mp4','video/webm'].includes(f.type))){notify('Проверьте файлы: до 4 файлов, JPG/PNG/WebP/MP4/WebM, каждый до 50 МБ');return}const btn=document.querySelector('#composerModal .primary');if(btn)btn.disabled=true;try{const {data:{session},error:sessionError}=await window.chClient.auth.getSession();if(sessionError)throw sessionError;const user=session?.user;if(!user){window.chUser=null;refreshAuthUI();notify('Сессия закончилась. Войдите снова.');openAuth();return}window.chUser=user;const {error:profileError}=await window.chClient.from('profiles').upsert({user_id:user.id,display_name:user.user_metadata?.display_name||user.email?.split('@')[0]||'Новый автор'},{onConflict:'user_id'});if(profileError)throw new Error('Не удалось подготовить профиль: '+profileError.message);const {data,error}=await window.chClient.from('posts').insert({author_id:user.id,body:t||'Медиа публикация',title:'',visibility:'public'}).select('id,body,title,created_at,author_id').single();if(error)throw error;let mediaErrors=[];for(const [position,file] of files.entries()){const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-90)||'upload',path=user.id+'/'+Date.now()+'-'+(crypto.randomUUID?crypto.randomUUID():'file')+'-'+safeName;const up=await window.chClient.storage.from('post-media').upload(path,file,{contentType:file.type,upsert:false});if(up.error){mediaErrors.push(up.error.message);continue}const row=await window.chClient.from('post_media').insert({post_id:data.id,storage_path:path,media_type:file.type.startsWith('video/')?'video':'image',position});if(row.error){await window.chClient.storage.from('post-media').remove([path]);mediaErrors.push(row.error.message)}}field.value='';creatorHubSelectedMedia=[];updatePostMediaPreview();closeComposer();await window.loadCreatorHubFeed();await loadCreatorHubVideoFeed();notify(mediaErrors.length?'Публикация создана, но медиа не загрузилось: '+mediaErrors[0]:'Публикация опубликована')}catch(e){console.error('CreatorHub publish error:',e);notify('Ошибка публикации: '+(e.message||'проверьте подключение'))}finally{if(btn)btn.disabled=false}}
 function notify(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2800)}
 document.getElementById('composerModal').addEventListener('click',e=>{if(e.target.id==='composerModal')closeComposer()});
-document.addEventListener('keydown',e=>{if(e.key!=='Escape')return;const dialogs=[...document.querySelectorAll('.modalback.open')];const active=dialogs[dialogs.length-1];if(active)active.classList.remove('open')});
+let creatorHubModalOpener=null;
+document.addEventListener('click',e=>{
+ const previous=[...document.querySelectorAll('.modalback.open')].at(-1),node=e.target instanceof Element?e.target:null,opener=node?.closest('button,a,[role="button"]');
+ setTimeout(()=>{
+  const next=[...document.querySelectorAll('.modalback.open')].at(-1);
+  if(next&&!previous){
+   creatorHubModalOpener=opener;
+   const preferred=[...next.querySelectorAll('input:not([disabled]),textarea:not([disabled]),select:not([disabled])')].find(x=>x.getClientRects().length);
+   const fallback=[...next.querySelectorAll('button:not([disabled]),a[href],[tabindex]:not([tabindex="-1"])')].find(x=>x.getClientRects().length);
+   (preferred||fallback)?.focus();
+  }else if(!next&&previous){
+   if(creatorHubModalOpener?.isConnected)creatorHubModalOpener.focus();
+   creatorHubModalOpener=null;
+  }
+ },0)
+});
+document.addEventListener('keydown',e=>{
+ const dialogs=[...document.querySelectorAll('.modalback.open')],active=dialogs[dialogs.length-1];
+ if(e.key==='Escape'&&active){
+  active.classList.remove('open');
+  if(dialogs.length===1){setTimeout(()=>{if(creatorHubModalOpener?.isConnected)creatorHubModalOpener.focus();creatorHubModalOpener=null},0)}
+  return;
+ }
+ if(e.key!=='Tab'||!active)return;
+ const focusable=[...active.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(x=>x.getClientRects().length);
+ if(!focusable.length){e.preventDefault();active.focus();return}
+ const first=focusable[0],last=focusable[focusable.length-1];
+ if(e.shiftKey&&(document.activeElement===first||!active.contains(document.activeElement))){e.preventDefault();last.focus()}
+ else if(!e.shiftKey&&(document.activeElement===last||!active.contains(document.activeElement))){e.preventDefault();first.focus()}
+});
 if ('serviceWorker' in navigator && location.protocol === 'https:') { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {})); }
 
 const CH_SUPABASE_URL='https://oxwdlpokizgktjxrivlg.supabase.co';
