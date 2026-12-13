@@ -276,7 +276,7 @@ body.ch-dark .primary{background:linear-gradient(135deg,#1f65b0,#246ebe)!importa
 <section class="pageview active" id="page-feed">
 <div class="welcome"><div><div class="eyebrow" data-i18n="feed_eyebrow">Твоё пространство</div><h1 data-i18n="feed_title">Лента публикаций</h1><div class="muted" data-i18n="feed_subtitle">Следи за авторами и открывай новое.</div></div><button class="primary" onclick="openComposer()">＋ Создать</button></div>
 <div class="stories"><div class="sectionhead"><span data-i18n="stories">Истории</span><span class="muted" data-i18n="stories_time" style="font-size:12px">На 24 часа</span></div><div class="storyrow"><button class="story add" onclick="openStoryComposer()"><div class="storyring"><span>＋</span></div>Создать</button><div id="storiesList" class="storyrow" aria-live="polite"></div></div></div>
-<div class="feedtabs" role="tablist"><button class="tab active" data-tab="following" role="tab">Подписки</button><button class="tab" data-tab="for-you" role="tab">Для вас</button></div>
+<div class="feedtabs" role="tablist" aria-label="Лента публикаций"><button class="tab active" id="tab-following" data-tab="following" role="tab" aria-selected="true" aria-controls="feed-following" tabindex="0">Подписки</button><button class="tab" id="tab-for-you" data-tab="for-you" role="tab" aria-selected="false" aria-controls="feed-foryou" tabindex="-1">Для вас</button></div>
 <div class="composer"><span class="avatar">CH</span><button class="composerinput" onclick="openComposer()">Что нового хотите рассказать?</button><button class="primary" aria-label="Создать публикацию" title="Создать публикацию" onclick="openComposer()">＋</button></div>
 <div id="feed-following"><div class="empty feed-loading"><span class="loader-dot"></span>Загружаем публикации…</div></div>
 <div id="feed-foryou" hidden><div class="empty">Загружаем новые публикации…</div></div>
@@ -322,7 +322,27 @@ body.ch-dark .primary{background:linear-gradient(135deg,#1f65b0,#246ebe)!importa
 const pages=['feed','video','communities','messages','notifications','search','profile','settings'];
 function navigate(page){if(!pages.includes(page))return;pages.forEach(p=>{const el=document.getElementById('page-'+p);if(el)el.classList.toggle('active',p===page)});document.querySelectorAll('[data-page]').forEach(b=>b.classList.toggle('active',b.dataset.page===page));document.documentElement.dataset.page=page;window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});if(page==='profile')loadCreatorHubProfile();if(page==='notifications')loadCreatorHubNotifications();if(page==='feed')window.loadCreatorHubFeed();if(page==='video')loadCreatorHubVideoFeed();if(page==='communities')loadCreatorHubCommunities();if(page==='messages')loadCreatorHubConversations()}
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.page)));
-document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));const following=b.dataset.tab==='following';document.getElementById('feed-following').hidden=!following;document.getElementById('feed-foryou').hidden=following;window.loadCreatorHubFeed()}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>{
+  const active=x===b;
+  x.classList.toggle('active',active);
+  x.setAttribute('aria-selected',String(active));
+  x.tabIndex=active?0:-1;
+ });
+ const following=b.dataset.tab==='following';
+ document.getElementById('feed-following').hidden=!following;
+ document.getElementById('feed-foryou').hidden=following;
+ window.loadCreatorHubFeed();
+}));
+document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('keydown',e=>{
+ if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+ e.preventDefault();
+ const tabs=[...document.querySelectorAll('[data-tab]')];
+ const index=tabs.indexOf(b);
+ const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:e.key==='ArrowRight'?(index+1)%tabs.length:(index-1+tabs.length)%tabs.length;
+ tabs[next].focus();
+ tabs[next].click();
+}));
 
 function openComposer(){document.getElementById('composerModal').classList.add('open');setTimeout(()=>document.getElementById('postText').focus(),80)}
 function closeComposer(){document.getElementById('composerModal').classList.remove('open')}
