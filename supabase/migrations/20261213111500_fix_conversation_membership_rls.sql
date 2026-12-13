@@ -22,6 +22,7 @@ REVOKE ALL ON FUNCTION private.creatorhub_is_conversation_creator(uuid) FROM PUB
 GRANT EXECUTE ON FUNCTION private.creatorhub_is_conversation_creator(uuid) TO authenticated;
 
 DROP POLICY IF EXISTS "users add self or creator invites members" ON public.conversation_members;
+DROP POLICY IF EXISTS "conversation creators add members" ON public.conversation_members;
 
 CREATE POLICY "conversation creators add members"
 ON public.conversation_members
